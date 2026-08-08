@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>S.V. Erasmus - Voetbal.nl Wedstrijd & Selectie Beheer</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --voetbal-orange: #ff6600;
+      --voetbal-orange-hover: #e05500;
+      --voetbal-dark: #111827;
+      --voetbal-header-bg: #1a2232;
+      --bg-color: #f3f4f6;
+      --card-bg: #ffffff;
+      --border-color: #e5e7eb;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding-bottom: 30px;
+    }
+
+    .knvb-header {
+      background-color: var(--voetbal-dark);
+      color: white;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 4px solid var(--voetbal-orange);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+
+    .brand-container {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .club-logo-badge {
+      width: 52px;
+      height: 52px;
+      background: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      padding: 4px;
+      overflow: hidden;
+      border: 2px solid var(--voetbal-orange);
+      flex-shrink: 0;
+    }
+
+    .club-logo-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .brand-titles h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-titles p {
+      font-size: 0.82rem;
+      color: #9ca3af;
+    }
+
+    .container {
+      max-width: 1350px;
+      margin: 20px auto;
+      padding: 0 15px;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-left: 5px solid var(--voetbal-orange);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--voetbal-dark);
+    }
+
+    .match-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .voetbal-card {
+      background: white;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .card-header-banner {
+      background: var(--voetbal-header-bg);
+      color: white;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-header-banner span.badge {
+      background: var(--voetbal-orange);
+      color: white;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .match-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    input[type="text"], input[type="date"], select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    input[type="text"]:focus, input[type="date"]:focus, select:focus {
+      border-color: var(--voetbal-orange);
+    }
+
+    .toolbar {
+      background: white;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-orange {
+      background-color: var(--voetbal-orange);
+      color: white;
+    }
+
+    .btn-orange:hover {
+      background-color: var(--voetbal-orange-hover);
+    }
+
+    .btn-dark {
+      background-color: var(--voetbal-dark);
+      color: white;
+    }
+
+    .btn-dark:hover {
+      background-color: #2b3548;
+    }
+
+    .btn-outline {
+      background: white;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover {
+      background: #f9fafb;
+    }
+
+    .btn-danger {
+      background-color: #ef4444;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background-color: #dc2626;
+    }
+
+    .teams-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .team-column {
+      background: white;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      min-height: 450px;
+      overflow: hidden;
+    }
+
+    .team-column.drag-over {
+      border: 2px dashed var(--voetbal-orange);
+      background-color: #fff7ed;
+    }
+
+    .team-header {
+      padding: 12px 16px;
+      background: #f9fafb;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .team-title {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--voetbal-dark);
+    }
+
+    .player-list {
+      padding: 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-item {
+      background: white;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: grab;
+      transition: transform 0.1s, box-shadow 0.1s;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .player-item:hover {
+      border-color: var(--voetbal-orange);
+      box-shadow: 0 2px 6px rgba(255,102,0,0.15);
+    }
+
+    .player-item:active {
+      cursor: grabbing;
+    }
+
+    .player-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .player-avatar {
+      width: 28px;
+      height: 28px;
+      background: #f3f4f6;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--voetbal-orange);
+      border: 1px solid #e5e7eb;
+    }
+
+    .player-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .delete-btn {
+      color: #9ca3af;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1.1rem;
+      padding: 2px 6px;
+    }
+
+    .delete-btn:hover {
+      color: #ef4444;
+    }
+
+    .add-box {
+      padding: 12px;
+      border-top: 1px solid var(--border-color);
+      background: #f9fafb;
+      display: flex;
+      gap: 8px;
+    }
+
+    .mobile-actions {
+      display: none;
+      gap: 4px;
+    }
+
+    .mobile-actions button {
+      padding: 3px 6px;
+      font-size: 0.75rem;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+    }
+
+    .print-match-card {
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      .match-grid, .teams-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .mobile-actions {
+        display: flex;
+      }
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .no-print, .knvb-header, .toolbar, .add-box, .delete-btn, .mobile-actions, .stats-bar, .match-grid {
+        display: none !important;
+      }
+
+      .teams-grid {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 20px !important;
+      }
+
+      #pool-column {
+        display: none !important;
+      }
+
+      .team-column {
+        flex: 1;
+        border: 1px solid #000;
+        box-shadow: none;
+      }
+
+      .team-column.hide-on-print {
+        display: none !important;
+      }
+
+      .print-match-card {
+        display: block !important;
+        padding: 12px;
+        border-bottom: 2px solid #000;
+      }
+
+      .print-header-img {
+        width: 40px;
+        height: 40px;
+        float: right;
+        object-fit: contain;
+      }
+
+      .print-match-card h3 {
+        font-size: 1.1rem;
+        margin-bottom: 4px;
+      }
+
+      .print-match-detail {
+        font-size: 0.85rem;
+      }
+
+      .player-item {
+        border: 1px solid #ccc;
+        padding: 6px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="knvb-header">
+    <div class="brand-container">
+      <div class="club-logo-badge">
+        <img src="Erasmus logo.webp" alt="S.V. Erasmus Logo" onerror="this.src='https://dehaagsevoetbalhistorie.nl/wp-content/uploads/2018/06/erasmus.png'">
+      </div>
+      <div class="brand-titles">
+        <h1>S.V. Erasmus</h1>
+        <p>Wedstrijden & Selectie Beheer</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Aanwezig</div>
+          <div id="cnt-present" class="stat-value">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">S.V. Erasmus 1</div>
+          <div id="cnt-team1" class="stat-value">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">S.V. Erasmus 2</div>
+          <div id="cnt-team2" class="stat-value">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Beschikbaar</div>
+          <div id="cnt-pool" class="stat-value">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="match-grid no-print">
+      <div class="voetbal-card">
+        <div class="card-header-banner">
+          <span>S.V. Erasmus 1</span>
+          <span class="badge">Senioren</span>
+        </div>
+        <div class="card-body">
+          <div class="match-row">
+            <div>
+              <label>Tegenstander</label>
+              <input type="text" id="opponent-team1" placeholder="bijv. SV DSO 1" oninput="saveData(); updatePrintCards();">
+            </div>
+            <div>
+              <label>Thuis / Uit</label>
+              <select id="homeaway-team1" onchange="saveData(); updatePrintCards();">
+                <option value="thuis">Thuis</option>
+                <option value="uit">Uit</option>
+              </select>
+            </div>
+          </div>
+          <div class="time-grid">
+            <div>
+              <label>Datum</label>
+              <input type="date" id="date-team1" onchange="saveData(); updatePrintCards();">
+            </div>
+            <div>
+              <label>Verzamelen</label>
+              <input type="text" id="gather-team1" placeholder="13:00" oninput="saveData(); updatePrintCards();">
+            </div>
+            <div>
+              <label>Spelen</label>
+              <input type="text" id="play-team1" placeholder="14:30" oninput="saveData(); updatePrintCards();">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="voetbal-card">
+        <div class="card-header-banner">
+          <span>S.V. Erasmus 2</span>
+          <span class="badge">Senioren</span>
+        </div>
+        <div class="card-body">
+          <div class="match-row">
+            <div>
+              <label>Tegenstander</label>
+              <input type="text" id="opponent-team2" placeholder="bijv. TOGB 3" oninput="saveData(); updatePrintCards();">
+            </div>
+            <div>
+              <label>Thuis / Uit</label>
+              <select id="homeaway-team2" onchange="saveData(); updatePrintCards();">
+                <option value="thuis">Thuis</option>
+                <option value="uit">Uit</option>
+              </select>
+            </div>
+          </div>
+          <div class="time-grid">
+            <div>
+              <label>Datum</label>
+              <input type="date" id="date-team2" onchange="saveData(); updatePrintCards();">
+            </div>
+            <div>
+              <label>Verzamelen</label>
+              <input type="text" id="gather-team2" placeholder="11:15" oninput="saveData(); updatePrintCards();">
+            </div>
+            <div>
+              <label>Spelen</label>
+              <input type="text" id="play-team2" placeholder="12:30" oninput="saveData(); updatePrintCards();">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar no-print">
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="🔍 Zoek speler..." oninput="filterPlayers()">
+      </div>
+      <div class="btn-group">
+        <button class="btn-orange" onclick="exportToExcel()">📊 Exporteer naar Excel</button>
+        <button class="btn-dark" onclick="window.print()">🖨️ Afdrukken / PDF</button>
+        <button class="btn-outline" onclick="exportData()">💾 Backup</button>
+        <button class="btn-outline" onclick="importData()">📂 Importeer</button>
+        <button class="btn-outline" onclick="resetSelections()">🔄 Reset Indeling</button>
+        <button class="btn-danger" onclick="resetAlles()">⚠️ Reset Alles</button>
+      </div>
+    </div>
+
+    <input type="file" id="excel-file-input" accept=".xlsx, .xls" style="display: none;" onchange="handleExcelAppend(event)">
+
+    <main class="teams-grid">
+      <section class="team-column" id="pool-column" data-list="pool" ondragover="allowDrop(event)" ondragleave="clearDragOver(event)" ondrop="drop(event)">
+        <div class="team-header">
+          <span class="team-title">Beschikbare Spelers</span>
+        </div>
+        <div class="player-list" id="list-pool"></div>
+        <div class="add-box no-print">
+          <input type="text" id="new-player-name" placeholder="Nieuwe speler...">
+          <button class="btn-orange" onclick="addNewPlayer()">+</button>
+        </div>
+      </section>
+
+      <section class="team-column" id="team1-column" data-list="team1" ondragover="allowDrop(event)" ondragleave="clearDragOver(event)" ondrop="drop(event)">
+        <div class="print-match-card">
+          <img src="Erasmus logo.webp" alt="S.V. Erasmus Logo" class="print-header-img" onerror="this.src='https://dehaagsevoetbalhistorie.nl/wp-content/uploads/2018/06/erasmus.png'">
+          <h3>S.V. Erasmus 1</h3>
+          <div class="print-match-detail" id="print-match-1"><strong>Wedstrijd:</strong> <span>-</span></div>
+          <div class="print-match-detail" id="print-date-1"><strong>Datum:</strong> <span>-</span></div>
+          <div class="print-match-detail" id="print-gather-1"><strong>Verzamelen:</strong> <span>-</span></div>
+          <div class="print-match-detail" id="print-play-1"><strong>Spelen:</strong> <span>-</span></div>
+        </div>
+
+        <div class="team-header no-print">
+          <span class="team-title">S.V. Erasmus 1</span>
+        </div>
+        <div class="player-list" id="list-team1"></div>
+      </section>
+
+      <section class="team-column" id="team2-column" data-list="team2" ondragover="allowDrop(event)" ondragleave="clearDragOver(event)" ondrop="drop(event)">
+        <div class="print-match-card">
+          <img src="Erasmus logo.webp" alt="S.V. Erasmus Logo" class="print-header-img" onerror="this.src='https://dehaagsevoetbalhistorie.nl/wp-content/uploads/2018/06/erasmus.png'">
+          <h3>S.V. Erasmus 2</h3>
+          <div class="print-match-detail" id="print-match-2"><strong>Wedstrijd:</strong> <span>-</span></div>
+          <div class="print-match-detail" id="print-date-2"><strong>Datum:</strong> <span>-</span></div>
+          <div class="print-match-detail" id="print-gather-2"><strong>Verzamelen:</strong> <span>-</span></div>
+          <div class="print-match-detail" id="print-play-2"><strong>Spelen:</strong> <span>-</span></div>
+        </div>
+
+        <div class="team-header no-print">
+          <span class="team-title">S.V. Erasmus 2</span>
+        </div>
+        <div class="player-list" id="list-team2"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const defaultPlayers = [
+      "Jan de Boer", "Piet Pietersen", "Klaas Willems", "Kevins Jansen",
+      "Lars van Dijk", "Milan Bakker", "Daan Visser", "Smit Thomas",
+      "Bram de Jong", "Luuk Mulder", "Jesse Bos", "Sem Vos",
+      "Stijn Hendriks", "Thijs de Ruiter", "Ruben van Leeuwen",
+      "Gijs de Wit", "Finn van der Meer", "Liam van den Berg"
+    ];
+
+    let state = {
+      opponentTeam1: "",
+      homeAwayTeam1: "thuis",
+      dateTeam1: "",
+      gatherTeam1: "",
+      playTeam1: "",
+      opponentTeam2: "",
+      homeAwayTeam2: "thuis",
+      dateTeam2: "",
+      gatherTeam2: "",
+      playTeam2: "",
+      players: []
+    };
+
+    window.onload = function() {
+      const saved = localStorage.getItem('team_selection_data');
+      if (saved) {
+        try {
+          state = JSON.parse(saved);
+        } catch(e) {
+          initDefaultState();
+        }
+      } else {
+        initDefaultState();
+      }
+      render();
+    };
+
+    function initDefaultState() {
+      state = {
+        opponentTeam1: "",
+        homeAwayTeam1: "thuis",
+        dateTeam1: "",
+        gatherTeam1: "",
+        playTeam1: "",
+        opponentTeam2: "",
+        homeAwayTeam2: "thuis",
+        dateTeam2: "",
+        gatherTeam2: "",
+        playTeam2: "",
+        players: defaultPlayers.map((name, index) => ({
+          id: 'p_' + Date.now() + '_' + index,
+          name: name,
+          location: 'pool'
+        }))
+      };
+      saveData();
+    }
+
+    function saveData() {
+      state.opponentTeam1 = document.getElementById('opponent-team1').value;
+      state.homeAwayTeam1 = document.getElementById('homeaway-team1').value;
+      state.dateTeam1 = document.getElementById('date-team1').value;
+      state.gatherTeam1 = document.getElementById('gather-team1').value;
+      state.playTeam1 = document.getElementById('play-team1').value;
+
+      state.opponentTeam2 = document.getElementById('opponent-team2').value;
+      state.homeAwayTeam2 = document.getElementById('homeaway-team2').value;
+      state.dateTeam2 = document.getElementById('date-team2').value;
+      state.gatherTeam2 = document.getElementById('gather-team2').value;
+      state.playTeam2 = document.getElementById('play-team2').value;
+
+      localStorage.setItem('team_selection_data', JSON.stringify(state));
+      updateCounters();
+      updatePrintCards();
+    }
+
+    function formatDate(dateString) {
+      if (!dateString) return "-";
+      const parts = dateString.split("-");
+      if (parts.length === 3) {
+        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+      }
+      return dateString;
+    }
+
+    function updatePrintCards() {
+      const opp1 = (state.opponentTeam1 || "").trim();
+      const opp2 = (state.opponentTeam2 || "").trim();
+
+      let match1Text = "";
+      if (opp1) {
+        match1Text = state.homeAwayTeam1 === 'thuis' 
+          ? `S.V. Erasmus 1 - ${opp1}`
+          : `${opp1} - S.V. Erasmus 1`;
+      }
+
+      document.querySelector('#print-match-1 span').textContent = match1Text || "-";
+      document.querySelector('#print-date-1 span').textContent = formatDate(state.dateTeam1);
+      document.querySelector('#print-gather-1 span').textContent = state.gatherTeam1 || "-";
+      document.querySelector('#print-play-1 span').textContent = state.playTeam1 || "-";
+      
+      const team1Col = document.getElementById('team1-column');
+      if (!opp1) team1Col.classList.add('hide-on-print');
+      else team1Col.classList.remove('hide-on-print');
+
+      let match2Text = "";
+      if (opp2) {
+        match2Text = state.homeAwayTeam2 === 'thuis' 
+          ? `S.V. Erasmus 2 - ${opp2}`
+          : `${opp2} - S.V. Erasmus 2`;
+      }
+
+      document.querySelector('#print-match-2 span').textContent = match2Text || "-";
+      document.querySelector('#print-date-2 span').textContent = formatDate(state.dateTeam2);
+      document.querySelector('#print-gather-2 span').textContent = state.gatherTeam2 || "-";
+      document.querySelector('#print-play-2 span').textContent = state.playTeam2 || "-";
+
+      const team2Col = document.getElementById('team2-column');
+      if (!opp2) team2Col.classList.add('hide-on-print');
+      else team2Col.classList.remove('hide-on-print');
+    }
+
+    function render() {
+      document.getElementById('opponent-team1').value = state.opponentTeam1 || "";
+      document.getElementById('homeaway-team1').value = state.homeAwayTeam1 || "thuis";
+      document.getElementById('date-team1').value = state.dateTeam1 || "";
+      document.getElementById('gather-team1').value = state.gatherTeam1 || "";
+      document.getElementById('play-team1').value = state.playTeam1 || "";
+
+      document.getElementById('opponent-team2').value = state.opponentTeam2 || "";
+      document.getElementById('homeaway-team2').value = state.homeAwayTeam2 || "thuis";
+      document.getElementById('date-team2').value = state.dateTeam2 || "";
+      document.getElementById('gather-team2').value = state.gatherTeam2 || "";
+      document.getElementById('play-team2').value = state.playTeam2 || "";
+
+      updatePrintCards();
+
+      const listPool = document.getElementById('list-pool');
+      const listTeam1 = document.getElementById('list-team1');
+      const listTeam2 = document.getElementById('list-team2');
+
+      listPool.innerHTML = '';
+      listTeam1.innerHTML = '';
+      listTeam2.innerHTML = '';
+
+      const searchFilter = document.getElementById('search-input').value.toLowerCase();
+
+      state.players.forEach((player, idx) => {
+        if (searchFilter && !player.name.toLowerCase().includes(searchFilter)) return;
+
+        const card = createPlayerCard(player, idx + 1);
+
+        if (player.location === 'team1') listTeam1.appendChild(card);
+        else if (player.location === 'team2') listTeam2.appendChild(card);
+        else listPool.appendChild(card);
+      });
+
+      updateCounters();
+    }
+
+    function createPlayerCard(player, num) {
+      const div = document.createElement('div');
+      div.className = 'player-item';
+      div.draggable = true;
+      div.dataset.id = player.id;
+      div.ondragstart = drag;
+
+      div.innerHTML = `
+        <div class="player-info">
+          <div class="player-avatar">⚽</div>
+          <span class="player-name">${escapeHtml(player.name)}</span>
+        </div>
+        <div class="mobile-actions no-print">
+          ${player.location !== 'pool' ? `<button onclick="movePlayer('${player.id}', 'pool')">📦</button>` : ''}
+          ${player.location !== 'team1' ? `<button onclick="movePlayer('${player.id}', 'team1')">1️⃣</button>` : ''}
+          ${player.location !== 'team2' ? `<button onclick="movePlayer('${player.id}', 'team2')">2️⃣</button>` : ''}
+        </div>
+        <span class="delete-btn no-print" onclick="deletePlayer('${player.id}')" title="Verwijder">&times;</span>
+      `;
+
+      return div;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function drag(ev) {
+      ev.dataTransfer.setData("text/plain", ev.target.dataset.id);
+    }
+
+    function allowDrop(ev) {
+      ev.preventDefault();
+      ev.currentTarget.classList.add('drag-over');
+    }
+
+    function clearDragOver(ev) {
+      ev.currentTarget.classList.remove('drag-over');
+    }
+
+    function drop(ev) {
+      ev.preventDefault();
+      const col = ev.currentTarget;
+      col.classList.remove('drag-over');
+      
+      const playerId = ev.dataTransfer.getData("text/plain");
+      const targetLocation = col.dataset.list;
+
+      if (playerId && targetLocation) {
+        movePlayer(playerId, targetLocation);
+      }
+    }
+
+    function movePlayer(id, targetLocation) {
+      const player = state.players.find(p => p.id === id);
+      if (player) {
+        player.location = targetLocation;
+        saveData();
+        render();
+      }
+    }
+
+    function addNewPlayer() {
+      const input = document.getElementById('new-player-name');
+      const name = input.value.trim();
+      if (name) {
+        state.players.push({
+          id: 'p_' + Date.now(),
+          name: name,
+          location: 'pool'
+        });
+        input.value = '';
+        saveData();
+        render();
+      }
+    }
+
+    function deletePlayer(id) {
+      if (confirm("Weet je zeker dat je deze speler wilt verwijderen?")) {
+        state.players = state.players.filter(p => p.id !== id);
+        saveData();
+        render();
+      }
+    }
+
+    function resetSelections() {
+      if (confirm("Alle spelers worden teruggezet naar 'Beschikbare Spelers'. Doorgaan?")) {
+        state.players.forEach(p => p.location = 'pool');
+        saveData();
+        render();
+      }
+    }
+
+    function resetAlles() {
+      if (confirm("Weet je zeker dat je ALLES wilt resetten?")) {
+        state.players.forEach(p => p.location = 'pool');
+        document.getElementById('opponent-team1').value = "";
+        document.getElementById('homeaway-team1').value = "thuis";
+        document.getElementById('date-team1').value = "";
+        document.getElementById('gather-team1').value = "";
+        document.getElementById('play-team1').value = "";
+
+        document.getElementById('opponent-team2').value = "";
+        document.getElementById('homeaway-team2').value = "thuis";
+        document.getElementById('date-team2').value = "";
+        document.getElementById('gather-team2').value = "";
+        document.getElementById('play-team2').value = "";
+
+        document.getElementById('search-input').value = "";
+
+        saveData();
+        render();
+      }
+    }
+
+    function filterPlayers() {
+      render();
+    }
+
+    function updateCounters() {
+      const count1 = state.players.filter(p => p.location === 'team1').length;
+      const count2 = state.players.filter(p => p.location === 'team2').length;
+      const countPool = state.players.filter(p => p.location === 'pool').length;
+
+      document.getElementById('cnt-team1').innerText = count1;
+      document.getElementById('cnt-team2').innerText = count2;
+      document.getElementById('cnt-pool').innerText = countPool;
+      document.getElementById('cnt-present').innerText = count1 + count2;
+    }
+
+    function generateSheetData() {
+      const date1Str = formatDate(state.dateTeam1);
+      const date2Str = formatDate(state.dateTeam2);
+
+      const match1 = state.opponentTeam1 ? (state.homeAwayTeam1 === 'thuis' ? `S.V. Erasmus 1 - ${state.opponentTeam1}` : `${state.opponentTeam1} - S.V. Erasmus 1`) : "-";
+      const match2 = state.opponentTeam2 ? (state.homeAwayTeam2 === 'thuis' ? `S.V. Erasmus 2 - ${state.opponentTeam2}` : `${state.opponentTeam2} - S.V. Erasmus 2`) : "-";
+
+      const t1Players = state.players.filter(p => p.location === 'team1').map(p => p.name);
+      const t2Players = state.players.filter(p => p.location === 'team2').map(p => p.name);
+      const poolPlayers = state.players.filter(p => p.location === 'pool').map(p => p.name);
+
+      const maxRows = Math.max(t1Players.length, t2Players.length, poolPlayers.length, 1);
+
+      const sheetData = [
+        ["SPELERSINDELING S.V. ERASMUS", "", "", ""],
+        ["Datum Export:", new Date().toLocaleDateString('nl-NL'), "", ""],
+        ["", "", "", ""],
+        ["WEDSTRIJD DETAILS", "S.V. Erasmus 1", "S.V. Erasmus 2", ""],
+        ["Wedstrijd:", match1, match2, ""],
+        ["Datum:", date1Str, date2Str, ""],
+        ["Verzamelen:", state.gatherTeam1 || "-", state.gatherTeam2 || "-", ""],
+        ["Aanvang:", state.playTeam1 || "-", state.playTeam2 || "-", ""],
+        ["", "", "", ""],
+        ["SELECTIONS", "S.V. Erasmus 1 (" + t1Players.length + ")", "S.V. Erasmus 2 (" + t2Players.length + ")", "Beschikbaar (" + poolPlayers.length + ")"]
+      ];
+
+      for (let i = 0; i < maxRows; i++) {
+        sheetData.push([
+          `Speler ${i + 1}`,
+          t1Players[i] || "",
+          t2Players[i] || "",
+          poolPlayers[i] || ""
+        ]);
+      }
+
+      return sheetData;
+    }
+
+    function exportToExcel() {
+      const sheetDate = formatDate(state.dateTeam1) !== "-" ? formatDate(state.dateTeam1) : (formatDate(state.dateTeam2) !== "-" ? formatDate(state.dateTeam2) : new Date().toISOString().slice(0,10));
+      
+      const choice = confirm(`Wil je een NIEUW Excel bestand maken?\n\n- Klik op 'OK' voor een nieuw Excel-bestand.\n- Klik op 'Annuleren' als je een nieuw tabblad wilt toevoegen aan een BESTAAND Excel-bestand.`);
+
+      if (choice) {
+        const wb = XLSX.utils.book_new();
+        const wsData = generateSheetData();
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        let tabName = sheetDate.replace(/[/\\?*:[\]]/g, "-");
+        XLSX.utils.book_append_sheet(wb, ws, tabName);
+
+        XLSX.writeFile(wb, `Spelersindeling_SV_Erasmus.xlsx`);
+      } else {
+        document.getElementById('excel-file-input').click();
+      }
+    }
+
+    function handleExcelAppend(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+
+          const wsData = generateSheetData();
+          const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+          let sheetDate = formatDate(state.dateTeam1) !== "-" ? formatDate(state.dateTeam1) : (formatDate(state.dateTeam2) !== "-" ? formatDate(state.dateTeam2) : "Speelronde");
+          sheetDate = sheetDate.replace(/[/\\?*:[\]]/g, "-");
+
+          let baseName = sheetDate;
+          let count = 1;
+          while (wb.SheetNames.includes(sheetDate)) {
+            sheetDate = `${baseName} (${count})`;
+            count++;
+          }
+
+          XLSX.utils.book_append_sheet(wb, ws, sheetDate);
+          XLSX.writeFile(wb, file.name);
+
+          alert(`Nieuw tabblad '${sheetDate}' succesvol toegevoegd aan ${file.name}!`);
+        } catch(err) {
+          alert("Er is een fout opgetreden bij het verwerken van het Excel bestand.");
+        }
+        event.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportData() {
+      const jsonStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `selectie_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData() {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "application/json";
+      input.onchange = e => {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = event => {
+            try {
+              const imported = JSON.parse(event.target.result);
+              if (imported.players && Array.isArray(imported.players)) {
+                state = imported;
+                saveData();
+                render();
+                alert("Data succesvol geïmporteerd!");
+              } else {
+                alert("Ongeldig bestand formaat.");
+              }
+            } catch (err) {
+              alert("Fout bij inlezen van bestand.");
+            }
+          };
+          reader.readAsText(file);
+        }
+      };
+      input.click();
+    }
+  </script>
+</body>
+</html>
